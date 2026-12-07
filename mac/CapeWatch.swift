@@ -231,6 +231,7 @@ struct Dashboard: View {
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let tracker = Tracker()
     var item: NSStatusItem!
+    private var statusMenu: NSMenu!
     var window: NSWindow?
     var timer: Timer?
     private let checkInterval: TimeInterval = 3 * 60 * 60
@@ -239,7 +240,16 @@ struct Dashboard: View {
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
         item = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName:"flag.pattern.checkered",accessibilityDescription:"Cape Watch")
+        if let url = Bundle.main.url(forResource:"CapeWatch",withExtension:"icns"),
+           let icon = NSImage(contentsOf:url) {
+            icon.size = NSSize(width:19,height:19)
+            item.button?.image = icon
+        }
+        item.button?.toolTip = "Open Cape Watch"
+        item.button?.setAccessibilityLabel("Open Cape Watch")
+        item.button?.target = self
+        item.button?.action = #selector(statusClick)
+        item.button?.sendAction(on:[.leftMouseUp,.rightMouseUp])
         let menu = NSMenu()
         menu.addItem(withTitle:"Open Cape Watch",action:#selector(show),keyEquivalent:"")
         menu.addItem(withTitle:"Refresh capes",action:#selector(refresh),keyEquivalent:"")
@@ -247,7 +257,7 @@ struct Dashboard: View {
         menu.addItem(.separator())
         menu.addItem(withTitle:"Quit Cape Watch",action:#selector(quit),keyEquivalent:"q")
         menu.items.forEach { $0.target = self }
-        item.menu = menu
+        statusMenu = menu
         timer = Timer.scheduledTimer(withTimeInterval:60,repeats:true) { [weak self] _ in
             Task { @MainActor in self?.refreshIfDue() }
         }
@@ -263,6 +273,14 @@ struct Dashboard: View {
             Task { await tracker.permission() }
         }
         refresh()
+    }
+    @objc private func statusClick() {
+        if NSApp.currentEvent?.type == .rightMouseUp {
+            guard let button = item.button else { return }
+            statusMenu.popUp(positioning:nil,at:NSPoint(x:0,y:button.bounds.minY),in:button)
+        } else {
+            show()
+        }
     }
     @objc func testAlert() {
         Task {
