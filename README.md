@@ -16,3 +16,7 @@ The first successful fetch establishes a baseline. New announcements can notify 
 `windows/` is the Electron app, `mac/` the native SwiftUI app, and `docs/` the static GitHub Pages site. Windows uses the official Electron 45.6.1 x64 distribution with the app files in `resources/app`. The Mac source builds with the macOS 26 SDK.
 
 Cape Watch is an independent fan project.
+
+## Discord bot
+
+The [Python Discord bot](discord-bot/) adds server setup, cape owner counts, claim guides, and opt-in DM alerts.
