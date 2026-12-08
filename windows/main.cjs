@@ -4,6 +4,8 @@ const path = require('node:path');
 const {guides,feeds} = require('./feeds.cjs');
 const interval = 3*60*60*1000;
 const appID = 'CapeWatch.Java';
+const backgroundArg = '--background';
+const startup = {path:process.execPath,args:[backgroundArg]};
 const icon = path.join(__dirname,'icon.ico');
 let win, tray, file, lastCheck = 0, busy = false, quitting = false;
 let state = {items:[], seen:[], initialized:[], alerts:true, status:'Waiting for first check'};
@@ -12,7 +14,7 @@ function save() {
   try { fs.writeFileSync(file+'.tmp',JSON.stringify(state)); fs.renameSync(file+'.tmp',file); }
   catch (error) { console.error('Cape Watch preferences:',error.message); }
 }
-function publicState() { return {items:state.items,alerts:state.alerts,status:state.status,busy,guides,login:app.getLoginItemSettings().openAtLogin}; }
+function publicState() { return {items:state.items,alerts:state.alerts,status:state.status,busy,guides,login:app.getLoginItemSettings(startup).openAtLogin}; }
 function updateUI() { if (win && !win.isDestroyed()) win.webContents.send('state',publicState()); }
 function notify(title, source, url) {
   if (!Notification.isSupported()) return;
@@ -99,13 +101,13 @@ else {
     ipcMain.handle('state',publicState);
     ipcMain.handle('refresh',refresh);
     ipcMain.handle('alerts',(_,value)=>{state.alerts=value===true;save();updateUI();});
-    ipcMain.handle('login',(_,value)=>{app.setLoginItemSettings({openAtLogin:value===true,args:['--background']});updateUI();});
+    ipcMain.handle('login',(_,value)=>{app.setLoginItemSettings({...startup,openAtLogin:value===true,enabled:value===true});updateUI();});
     ipcMain.handle('source',(_,url)=>{
       if ([...state.items,...guides].some(item=>item.url===url && new URL(url).protocol==='https:')) return shell.openExternal(url);
     });
     const due=()=>{if (Date.now()-lastCheck>=interval) void refresh();};
     setInterval(due,60000); powerMonitor.on('resume',due);
-    if (!process.argv.includes('--background')) show();
+    if (!process.argv.includes(backgroundArg)) show();
     void refresh();
   });
 }
